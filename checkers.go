@@ -1,14 +1,5 @@
 package check
 
-import (
-	"fmt"
-	"reflect"
-	"regexp"
-	"strings"
-
-	"github.com/kr/pretty"
-)
-
 // -----------------------------------------------------------------------
 // CommentInterface and Commentf helper, to attach extra information to checks.
 
@@ -23,16 +14,16 @@ type comment struct {
 //
 // For example:
 //
-//     c.Assert(v, Equals, 42, Commentf("Iteration #%d failed.", i))
+//	c.Assert(v, Equals, 42, Commentf("Iteration #%d failed.", i))
 //
 // Note that if the comment is constant, a better option is to
 // simply use a normal comment right above or next to the line, as
 // it will also get printed with any errors:
 //
-//     c.Assert(l, Equals, 8192) // Ensure buffer size is correct (bug #123)
-//
+//	c.Assert(l, Equals, 8192) // Ensure buffer size is correct (bug #123)
 func Commentf(format string, args ...interface{}) CommentInterface {
-	return &comment{format, args}
+	_ = "STUB: not implemented"
+	return *new(CommentInterface)
 }
 
 // CommentInterface must be implemented by types that attach extra
@@ -41,9 +32,7 @@ type CommentInterface interface {
 	CheckCommentString() string
 }
 
-func (c *comment) CheckCommentString() string {
-	return fmt.Sprintf(c.format, c.args...)
-}
+func (c *comment) CheckCommentString() string { _ = "STUB: not implemented"; return "" }
 
 // -----------------------------------------------------------------------
 // The Checker interface.
@@ -62,11 +51,12 @@ type CheckerInfo struct {
 }
 
 func (info *CheckerInfo) Info() *CheckerInfo {
-	return info
-}
+	_ = "STUB: not implemented"
 
-// -----------------------------------------------------------------------
-// Not checker logic inverter.
+	// -----------------------------------------------------------------------
+	// Not checker logic inverter.
+	return nil
+}
 
 // The Not checker inverts the logic of the provided checker.  The
 // resulting checker will succeed where the original one failed, and
@@ -74,31 +64,21 @@ func (info *CheckerInfo) Info() *CheckerInfo {
 //
 // For example:
 //
-//     c.Assert(a, Not(Equals), b)
-//
-func Not(checker Checker) Checker {
-	return &notChecker{checker}
-}
+//	c.Assert(a, Not(Equals), b)
+func Not(checker Checker) Checker { _ = "STUB: not implemented"; return *new(Checker) }
 
 type notChecker struct {
 	sub Checker
 }
 
-func (checker *notChecker) Info() *CheckerInfo {
-	info := *checker.sub.Info()
-	info.Name = "Not(" + info.Name + ")"
-	return &info
-}
+func (checker *notChecker) Info() *CheckerInfo { _ = "STUB: not implemented"; return nil }
 
 func (checker *notChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	result, error = checker.sub.Check(params, names)
-	result = !result
-	if result {
-		// clear error message if the new result is true
-		error = ""
-	}
-	return
+	_ = "STUB: not implemented"
+	return false, ""
 }
+
+// clear error message if the new result is true
 
 // -----------------------------------------------------------------------
 // IsNil checker.
@@ -111,27 +91,17 @@ type isNilChecker struct {
 //
 // For example:
 //
-//    c.Assert(err, IsNil)
-//
+//	c.Assert(err, IsNil)
 var IsNil Checker = &isNilChecker{
 	&CheckerInfo{Name: "IsNil", Params: []string{"value"}},
 }
 
 func (checker *isNilChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	return isNil(params[0]), ""
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
-func isNil(obtained interface{}) (result bool) {
-	if obtained == nil {
-		result = true
-	} else {
-		switch v := reflect.ValueOf(obtained); v.Kind() {
-		case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice:
-			return v.IsNil()
-		}
-	}
-	return
-}
+func isNil(obtained interface{}) (result bool) { _ = "STUB: not implemented"; return false }
 
 // -----------------------------------------------------------------------
 // NotNil checker. Alias for Not(IsNil), since it's so common.
@@ -144,75 +114,48 @@ type notNilChecker struct {
 //
 // For example:
 //
-//     c.Assert(iface, NotNil)
+//	c.Assert(iface, NotNil)
 //
 // This is an alias for Not(IsNil), made available since it's a
 // fairly common check.
-//
 var NotNil Checker = &notNilChecker{
 	&CheckerInfo{Name: "NotNil", Params: []string{"value"}},
 }
 
 func (checker *notNilChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	return !isNil(params[0]), ""
+	_ = "STUB: not implemented"
+	return false,
+
+		// -----------------------------------------------------------------------
+		// Equals checker.
+		""
 }
 
-// -----------------------------------------------------------------------
-// Equals checker.
-
-func diffworthy(a interface{}) bool {
-	if a == nil {
-		return false
-	}
-
-	t := reflect.TypeOf(a)
-	switch t.Kind() {
-	case reflect.Array, reflect.Map, reflect.Slice, reflect.Struct, reflect.String, reflect.Ptr:
-		return true
-	}
-	return false
-}
+func diffworthy(a interface{}) bool { _ = "STUB: not implemented"; return false }
 
 // formatUnequal will dump the actual and expected values into a textual
 // representation and return an error message containing a diff.
 func formatUnequal(obtained interface{}, expected interface{}) string {
+	_ = "STUB: not implemented"
 	// We do not do diffs for basic types because go-check already
 	// shows them very cleanly.
-	if !diffworthy(obtained) || !diffworthy(expected) {
-		return ""
-	}
-
-	// Handle strings, short strings are ignored (go-check formats
-	// them very nicely already). We do multi-line strings by
-	// generating two string slices and using kr.Diff to compare
-	// those (kr.Diff does not do string diffs by itself).
-	aStr, aOK := obtained.(string)
-	bStr, bOK := expected.(string)
-	if aOK && bOK {
-		l1 := strings.Split(aStr, "\n")
-		l2 := strings.Split(bStr, "\n")
-		// the "2" here is a bit arbitrary
-		if len(l1) > 2 && len(l2) > 2 {
-			diff := pretty.Diff(l1, l2)
-			return fmt.Sprintf(`String difference:
-%s`, formatMultiLine(strings.Join(diff, "\n"), false))
-		}
-		// string too short
-		return ""
-	}
-
-	// generic diff
-	diff := pretty.Diff(obtained, expected)
-	if len(diff) == 0 {
-		// No diff, this happens when e.g. just struct
-		// pointers are different but the structs have
-		// identical values.
-		return ""
-	}
-
-	return fmt.Sprintf(`Difference:
-%s`, formatMultiLine(strings.Join(diff, "\n"), false))
+	return ""
 }
+
+// Handle strings, short strings are ignored (go-check formats
+// them very nicely already). We do multi-line strings by
+// generating two string slices and using kr.Diff to compare
+// those (kr.Diff does not do string diffs by itself).
+
+// the "2" here is a bit arbitrary
+
+// string too short
+
+// generic diff
+
+// No diff, this happens when e.g. just struct
+// pointers are different but the structs have
+// identical values.
 
 type equalsChecker struct {
 	*CheckerInfo
@@ -223,25 +166,14 @@ type equalsChecker struct {
 //
 // For example:
 //
-//     c.Assert(value, Equals, 42)
-//
+//	c.Assert(value, Equals, 42)
 var Equals Checker = &equalsChecker{
 	&CheckerInfo{Name: "Equals", Params: []string{"obtained", "expected"}},
 }
 
 func (checker *equalsChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	defer func() {
-		if v := recover(); v != nil {
-			result = false
-			error = fmt.Sprint(v)
-		}
-	}()
-
-	result = params[0] == params[1]
-	if !result {
-		error = formatUnequal(params[0], params[1])
-	}
-	return
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -258,19 +190,15 @@ type deepEqualsChecker struct {
 //
 // For example:
 //
-//     c.Assert(value, DeepEquals, 42)
-//     c.Assert(array, DeepEquals, []string{"hi", "there"})
-//
+//	c.Assert(value, DeepEquals, 42)
+//	c.Assert(array, DeepEquals, []string{"hi", "there"})
 var DeepEquals Checker = &deepEqualsChecker{
 	&CheckerInfo{Name: "DeepEquals", Params: []string{"obtained", "expected"}},
 }
 
 func (checker *deepEqualsChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	result = reflect.DeepEqual(params[0], params[1])
-	if !result {
-		error = formatUnequal(params[0], params[1])
-	}
-	return
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -288,24 +216,14 @@ type hasLenChecker struct {
 //
 // For example:
 //
-//     c.Assert(list, HasLen, 5)
-//
+//	c.Assert(list, HasLen, 5)
 var HasLen Checker = &hasLenChecker{
 	&CheckerInfo{Name: "HasLen", Params: []string{"obtained", "n"}},
 }
 
 func (checker *hasLenChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	n, ok := params[1].(int)
-	if !ok {
-		return false, "n must be an int"
-	}
-	value := reflect.ValueOf(params[0])
-	switch value.Kind() {
-	case reflect.Map, reflect.Array, reflect.Slice, reflect.Chan, reflect.String:
-	default:
-		return false, "obtained value type has no length"
-	}
-	return value.Len() == n, ""
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -320,23 +238,14 @@ type errorMatchesChecker struct {
 //
 // For example:
 //
-//     c.Assert(err, ErrorMatches, "perm.*denied")
-//
+//	c.Assert(err, ErrorMatches, "perm.*denied")
 var ErrorMatches Checker = errorMatchesChecker{
 	&CheckerInfo{Name: "ErrorMatches", Params: []string{"value", "regex"}},
 }
 
 func (checker errorMatchesChecker) Check(params []interface{}, names []string) (result bool, errStr string) {
-	if params[0] == nil {
-		return false, "Error value is nil"
-	}
-	err, ok := params[0].(error)
-	if !ok {
-		return false, "Value is not an error"
-	}
-	params[0] = err.Error()
-	names[0] = "error"
-	return matches(params[0], params[1])
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -352,35 +261,19 @@ type matchesChecker struct {
 //
 // For example:
 //
-//     c.Assert(err, Matches, "perm.*denied")
-//
+//	c.Assert(err, Matches, "perm.*denied")
 var Matches Checker = &matchesChecker{
 	&CheckerInfo{Name: "Matches", Params: []string{"value", "regex"}},
 }
 
 func (checker *matchesChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	return matches(params[0], params[1])
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 func matches(value, regex interface{}) (result bool, error string) {
-	reStr, ok := regex.(string)
-	if !ok {
-		return false, "Regex must be a string"
-	}
-	valueStr, valueIsStr := value.(string)
-	if !valueIsStr {
-		if valueWithStr, valueHasStr := value.(fmt.Stringer); valueHasStr {
-			valueStr, valueIsStr = valueWithStr.String(), true
-		}
-	}
-	if valueIsStr {
-		matches, err := regexp.MatchString("^"+reStr+"$", valueStr)
-		if err != nil {
-			return false, "Can't compile regex: " + err.Error()
-		}
-		return matches, ""
-	}
-	return false, "Obtained value is not a string and has no .String()"
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -395,30 +288,17 @@ type panicsChecker struct {
 //
 // For example:
 //
-//     c.Assert(func() { f(1, 2) }, Panics, &SomeErrorType{"BOOM"}).
-//
-//
+//	c.Assert(func() { f(1, 2) }, Panics, &SomeErrorType{"BOOM"}).
 var Panics Checker = &panicsChecker{
 	&CheckerInfo{Name: "Panics", Params: []string{"function", "expected"}},
 }
 
 func (checker *panicsChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	f := reflect.ValueOf(params[0])
-	if f.Kind() != reflect.Func || f.Type().NumIn() != 0 {
-		return false, "Function must take zero arguments"
-	}
-	defer func() {
-		// If the function has not panicked, then don't do the check.
-		if error != "" {
-			return
-		}
-		params[0] = recover()
-		names[0] = "panic"
-		result = reflect.DeepEqual(params[0], params[1])
-	}()
-	f.Call(nil)
-	return false, "Function has not panicked"
+	_ = "STUB: not implemented"
+	return false, ""
 }
+
+// If the function has not panicked, then don't do the check.
 
 type panicMatchesChecker struct {
 	*CheckerInfo
@@ -430,38 +310,17 @@ type panicMatchesChecker struct {
 //
 // For example:
 //
-//     c.Assert(func() { f(1, 2) }, PanicMatches, `open.*: no such file or directory`).
-//
-//
+//	c.Assert(func() { f(1, 2) }, PanicMatches, `open.*: no such file or directory`).
 var PanicMatches Checker = &panicMatchesChecker{
 	&CheckerInfo{Name: "PanicMatches", Params: []string{"function", "expected"}},
 }
 
 func (checker *panicMatchesChecker) Check(params []interface{}, names []string) (result bool, errmsg string) {
-	f := reflect.ValueOf(params[0])
-	if f.Kind() != reflect.Func || f.Type().NumIn() != 0 {
-		return false, "Function must take zero arguments"
-	}
-	defer func() {
-		// If the function has not panicked, then don't do the check.
-		if errmsg != "" {
-			return
-		}
-		obtained := recover()
-		names[0] = "panic"
-		if e, ok := obtained.(error); ok {
-			params[0] = e.Error()
-		} else if _, ok := obtained.(string); ok {
-			params[0] = obtained
-		} else {
-			errmsg = "Panic value is not a string or an error"
-			return
-		}
-		result, errmsg = matches(params[0], params[1])
-	}()
-	f.Call(nil)
-	return false, "Function has not panicked"
+	_ = "STUB: not implemented"
+	return false, ""
 }
+
+// If the function has not panicked, then don't do the check.
 
 // -----------------------------------------------------------------------
 // FitsTypeOf checker.
@@ -476,23 +335,15 @@ type fitsTypeChecker struct {
 //
 // For example:
 //
-//     c.Assert(value, FitsTypeOf, int64(0))
-//     c.Assert(value, FitsTypeOf, os.Error(nil))
-//
+//	c.Assert(value, FitsTypeOf, int64(0))
+//	c.Assert(value, FitsTypeOf, os.Error(nil))
 var FitsTypeOf Checker = &fitsTypeChecker{
 	&CheckerInfo{Name: "FitsTypeOf", Params: []string{"obtained", "sample"}},
 }
 
 func (checker *fitsTypeChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	obtained := reflect.ValueOf(params[0])
-	sample := reflect.ValueOf(params[1])
-	if !obtained.IsValid() {
-		return false, ""
-	}
-	if !sample.IsValid() {
-		return false, "Invalid sample value"
-	}
-	return obtained.Type().AssignableTo(sample.Type()), ""
+	_ = "STUB: not implemented"
+	return false, ""
 }
 
 // -----------------------------------------------------------------------
@@ -508,21 +359,13 @@ type implementsChecker struct {
 //
 // For example:
 //
-//     var e os.Error
-//     c.Assert(err, Implements, &e)
-//
+//	var e os.Error
+//	c.Assert(err, Implements, &e)
 var Implements Checker = &implementsChecker{
 	&CheckerInfo{Name: "Implements", Params: []string{"obtained", "ifaceptr"}},
 }
 
 func (checker *implementsChecker) Check(params []interface{}, names []string) (result bool, error string) {
-	obtained := reflect.ValueOf(params[0])
-	ifaceptr := reflect.ValueOf(params[1])
-	if !obtained.IsValid() {
-		return false, ""
-	}
-	if !ifaceptr.IsValid() || ifaceptr.Kind() != reflect.Ptr || ifaceptr.Elem().Kind() != reflect.Interface {
-		return false, "ifaceptr should be a pointer to an interface variable"
-	}
-	return obtained.Type().Implements(ifaceptr.Elem().Type()), ""
+	_ = "STUB: not implemented"
+	return false, ""
 }
